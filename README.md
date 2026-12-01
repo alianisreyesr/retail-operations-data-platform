@@ -1,7 +1,11 @@
 # Retail Operations Data Platform
 
+<div align="center">
+
 [![CI](https://github.com/alianisreyesr/retail-operations-data-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/alianisreyesr/retail-operations-data-platform/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/alianisreyesr/retail-operations-data-platform/actions/workflows/codeql.yml/badge.svg)](https://github.com/alianisreyesr/retail-operations-data-platform/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/badge/Release-v0.1.0-2E7D32?style=flat-square)](https://github.com/alianisreyesr/retail-operations-data-platform/releases/tag/v0.1.0)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-7c3aed?style=flat-square&logo=githubpages&logoColor=white)](https://alianisreyesr.github.io/retail-operations-data-platform/)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-analytics-FFF000?style=flat-square&logo=duckdb&logoColor=black)
 ![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
@@ -9,9 +13,11 @@
 
 **Data Engineering · Analytics Engineering · Retail Operations · Decision Support**
 
-A production-minded analytics pipeline that converts synthetic retail orders into tested dimensional models and decision-ready inventory metrics.
+*A production-minded analytics pipeline that converts synthetic retail orders into tested dimensional models and decision-ready inventory metrics.*
 
-[Quick start](#quick-start) · [Case study](docs/CASE_STUDY.md) · [Architecture](docs/ARCHITECTURE.md) · [Source](https://github.com/alianisreyesr/retail-operations-data-platform)
+[**Live Demo**](https://alianisreyesr.github.io/retail-operations-data-platform/) · [Preview](#portfolio-preview) · [Quick start](#quick-start) · [Case study](docs/CASE_STUDY.md) · [Architecture](docs/ARCHITECTURE.md)
+
+</div>
 
 > **Data boundary:** Every customer, product, order, and location is fictional. This portfolio project contains no employer, payment, personal, or production data.
 
