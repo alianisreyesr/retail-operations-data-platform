@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retail Operations Data Platform — Interactive Quality Gates Demo</title>
+  <style>
+    :root {
+      --bg: #0b1120; --panel: #111827; --border: #1f2937; --text: #f3f4f6;
+      --muted: #9ca3af; --accent: #a78bfa; --ok: #22c55e; --bad: #ef4444; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 56px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
+    .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; font-weight: 600; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0; color: var(--muted); max-width: 680px; font-size: 14px; }
+    .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); text-decoration: none; display: inline-block; }
+    .pill.primary { border-color: #7c3aed; color: #ede9fe; background: #4c1d95; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .card .lbl { font-size: 12px; color: var(--muted); }
+    .card .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+    .panel h2 { margin: 0 0 12px; font-size: 16px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .fbtn { background: #0f172a; border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .fbtn.active { border-color: var(--accent); color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .badge.ok { background: rgba(34,197,94,.16); color: #86efac; }
+    .badge.bad { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .badge.warn { background: rgba(245,158,11,.18); color: #fcd34d; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <p class="eyebrow">Data &amp; Analytics Engineering · DuckDB Showcase</p>
+        <h1>Retail Operations Data Platform</h1>
+        <p class="sub">Interactive preview of synthetic order ingestion, DuckDB SQL quality gates, reject quarantine, and reorder-risk inventory signals from <code>data/orders.csv</code>.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;">
+        <span class="pill">Synthetic Retail Data</span>
+        <a class="pill primary" href="https://github.com/alianisreyesr/retail-operations-data-platform" target="_blank" rel="noopener">View Repository</a>
+      </div>
+    </header>
+
+    <section class="grid" id="kpis"></section>
+
+    <section class="panel">
+      <h2>Order Quality Gate Inspection</h2>
+      <div class="filters" id="filters"></div>
+      <table>
+        <thead><tr><th>Order ID</th><th>Date</th><th>Store</th><th>Category</th><th>Qty</th><th>Revenue</th><th>On Hand / Reorder</th><th>Gate Status</th></tr></thead>
+        <tbody id="orders-body"></tbody>
+      </table>
+    </section>
+
+    <footer>
+      Static GitHub Pages explorer backed by the synthetic records in <code>data/orders.csv</code>. Run the full DuckDB + Streamlit analytics suite via Docker Compose.
+    </footer>
+  </div>
+
+  <script>
+    const ORDERS = [
+      { id: "ORD-1001", date: "2026-07-01", store: "ST-01", cat: "Electronics", qty: 2, price: 249.50, onHand: 9, reorder: 10, valid: true, reason: "Accepted (below reorder)" },
+      { id: "ORD-1002", date: "2026-07-01", store: "ST-02", cat: "Home", qty: 4, price: 42.00, onHand: 40, reorder: 12, valid: true, reason: "Accepted" },
+      { id: "ORD-1003", date: "2026-07-02", store: "ST-01", cat: "Beauty", qty: 5, price: 18.00, onHand: 15, reorder: 15, valid: true, reason: "Accepted" },
+      { id: "ORD-1004", date: "2026-07-02", store: "ST-03", cat: "Sports", qty: 3, price: 65.00, onHand: 22, reorder: 8, valid: true, reason: "Accepted" },
+      { id: "ORD-1005", date: "2026-07-03", store: "ST-02", cat: "Electronics", qty: 1, price: 249.50, onHand: 8, reorder: 10, valid: true, reason: "Accepted (below reorder)" },
+      { id: "ORD-1006", date: "2026-07-03", store: "ST-03", cat: "Grocery", qty: 10, price: 8.25, onHand: 75, reorder: 25, valid: true, reason: "Accepted" },
+      { id: "ORD-1007", date: "2026-07-04", store: "ST-01", cat: "Home", qty: 6, price: 42.00, onHand: 11, reorder: 12, valid: true, reason: "Accepted (below reorder)" },
+      { id: "ORD-1008", date: "2026-07-04", store: "ST-02", cat: "Sports", qty: 2, price: 65.00, onHand: 30, reorder: 8, valid: true, reason: "Accepted" },
+      { id: "ORD-1009", date: "2026-07-05", store: "ST-01", cat: "Home", qty: -1, price: 25.00, onHand: 10, reorder: 5, valid: false, reason: "Rejected: quantity <= 0" },
+      { id: "(missing)", date: "2026-07-05", store: "ST-03", cat: "Beauty", qty: 1, price: 18.00, onHand: 12, reorder: 15, valid: false, reason: "Rejected: missing order_id" }
+    ];
+
+    let mode = "ALL";
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+
+    function render() {
+      const valid = ORDERS.filter((o) => o.valid);
+      const rev = valid.reduce((s, o) => s + o.qty * o.price, 0);
+      const lowStock = valid.filter((o) => o.onHand < o.reorder).length;
+
+      const kpis = document.getElementById("kpis");
+      kpis.replaceChildren();
+      [
+        ["Source Rows", String(ORDERS.length)],
+        ["Accepted Orders", String(valid.length)],
+        ["Quarantined Rejects", String(ORDERS.length - valid.length)],
+        ["Accepted Revenue", `$${rev.toFixed(2)}`],
+        ["Low-Stock Alerts", String(lowStock)]
+      ].forEach(([lbl, val]) => {
+        const c = el("div", "card");
+        c.append(el("div", "lbl", lbl), el("div", "val", val));
+        kpis.append(c);
+      });
+
+      const f = document.getElementById("filters");
+      f.replaceChildren();
+      ["ALL", "ACCEPTED", "REJECTED", "LOW_STOCK"].forEach((k) => {
+        const b = el("button", `fbtn${mode === k ? " active" : ""}`, k.replace("_", " "));
+        b.addEventListener("click", () => { mode = k; render(); });
+        f.append(b);
+      });
+
+      const filtered = ORDERS.filter((o) => {
+        if (mode === "ACCEPTED") return o.valid;
+        if (mode === "REJECTED") return !o.valid;
+        if (mode === "LOW_STOCK") return o.valid && o.onHand < o.reorder;
+        return true;
+      });
+
+      const tb = document.getElementById("orders-body");
+      tb.replaceChildren();
+      filtered.forEach((o) => {
+        const tr = el("tr");
+        const st = el("td");
+        const cls = !o.valid ? "bad" : (o.onHand < o.reorder ? "warn" : "ok");
+        st.append(el("span", `badge ${cls}`, o.reason));
+        tr.append(
+          el("td", "", o.id),
+          el("td", "", o.date),
+          el("td", "", o.store),
+          el("td", "", o.cat),
+          el("td", "", String(o.qty)),
+          el("td", "", o.valid ? `$${(o.qty * o.price).toFixed(2)}` : "—"),
+          el("td", "", `${o.onHand} / ${o.reorder}`),
+          st
+        );
+        tb.append(tr);
+      });
+    }
+    render();
+  </script>
+</body>
+</html>
